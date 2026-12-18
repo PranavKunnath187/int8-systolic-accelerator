@@ -11,8 +11,8 @@ With Python 3.9+ and Icarus Verilog (iverilog and vvp) on PATH, run
 
     python3 tests/check.py
 
-The seeded regression compares 6,594 pairs of int32 sums and int8 outputs,
-including both directions of signed overflow, uneven input and output tiles,
+The seeded regression compares 6,640 pairs of int32 sums and int8 outputs,
+including 46 directed rounding, saturation and ReLU cases, both directions of signed overflow, uneven input and output tiles,
 and a synthetic 784 → 32 → 10 network with hidden ReLU. It checks each tile
 independently. The synthetic network measures arithmetic correctness only.
 

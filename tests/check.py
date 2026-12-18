@@ -44,6 +44,27 @@ def dense(x, weights, bias, shift, relu):
     return results
 
 
+def check_requant(value, shift, relu, expected):
+    # Zero product passes the exact int32 bias through a single active lane.
+    got = dense([0], [[0]], [value], shift, relu)
+    if got != [expected]:
+        raise AssertionError(('reference', value, shift, relu, expected, got))
+
+
+# Hand-computed results anchor both the reference model and the RTL.
+for shift, cases in {
+    0: [(-129, -128), (-128, -128), (-127, -127), (0, 0),
+        (126, 126), (127, 127), (128, 127)],
+    2: [(-513, -128), (-512, -128), (-509, -128), (-5, -2),
+        (-4, -1), (-1, -1), (3, 0), (5, 1), (507, 126),
+        (508, 127), (511, 127), (512, 127)],
+    31: [(-(2**31), -1), (-1, -1), (0, 0), (2**31-1, 0)],
+}.items():
+    for value, expected in cases:
+        check_requant(value, shift, 0, expected)
+        check_requant(value, shift, 1, max(0, expected))
+
+
 def samples(n):
     return [rng.randrange(-128, 128) for _ in range(n)]
 
