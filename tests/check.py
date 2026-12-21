@@ -95,3 +95,9 @@ with tempfile.TemporaryDirectory() as tmp:
             raise AssertionError((cycle, lane, got, (acc, quant)))
 print(f'PASS: {len(checks)} accumulator and requantization pairs')
 print('Synthetic 784-32-10 reference logits:', logits)
+
+with tempfile.TemporaryDirectory() as tmp:
+    sources = [*sorted((ROOT/'rtl').glob('*.sv')), ROOT/'tests/controller_tb.sv']
+    subprocess.run(['iverilog', '-g2012', '-Wall', '-s', 'controller_tb',
+                    '-o', 'controller', *sources], cwd=tmp, check=True)
+    subprocess.run(['vvp', 'controller'], cwd=tmp, check=True)

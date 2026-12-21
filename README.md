@@ -1,9 +1,9 @@
 # INT8 systolic accelerator
 
 SystemVerilog prototype for tiled dense neural network inference. The 4×4
-weight-stationary array computes four signed dot products per tile. Python
-currently schedules tiles and supplies reference partial sums and hidden
-activations. The hardware controller and trained MNIST evaluation are pending.
+weight-stationary array computes four signed dot products per tile.
+The RTL controller schedules each tile and carries int32 partial sums
+between tiles. Layer sequencing and trained MNIST evaluation are pending.
 
 ## Run the regression
 
@@ -16,7 +16,21 @@ including 46 directed rounding, saturation and ReLU cases, both directions of si
 and a synthetic 784 → 32 → 10 network with hidden ReLU. It checks each tile
 independently. The synthetic network measures arithmetic correctness only.
 
-## Interface and timing
+The controller test also checks signed wraparound, cancellation across tiles,
+output stalls, independent requests and reset during a transaction.
+
+## Tile controller
+
+Assert synchronous reset for one rising edge. Send one tile when both
+`in_valid` and `in_ready` are high. Set `first` to load four int32 biases
+at the start of each output group. Subsequent tiles reuse the previous sums.
+Pack activation r into byte r. Each tile takes a load edge and eight processing
+edges. Set `last` on the final tile, using both flags for a single tile.
+The final command selects shift and ReLU. Read the four int32 sums and four
+int8 results when `out_valid` is asserted. They remain stable until the
+rising edge with `out_ready` high.
+
+## Array interface and timing
 
 Lane 0 is least significant. Assert load for one rising edge to clear the
 pipeline and capture weights, with byte 4r+c assigned to row r, column c.
