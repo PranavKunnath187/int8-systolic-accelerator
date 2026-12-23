@@ -1,6 +1,7 @@
 """Compare every valid tile output to a scalar integer dot product."""
 import random
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -101,3 +102,5 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(['iverilog', '-g2012', '-Wall', '-s', 'controller_tb',
                     '-o', 'controller', *sources], cwd=tmp, check=True)
     subprocess.run(['vvp', 'controller'], cwd=tmp, check=True)
+
+subprocess.run([sys.executable, ROOT/"tests/dense.py"], check=True)

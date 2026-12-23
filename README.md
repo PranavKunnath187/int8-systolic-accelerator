@@ -19,6 +19,12 @@ independently. The synthetic network measures arithmetic correctness only.
 The controller test also checks signed wraparound, cancellation across tiles,
 output stalls, independent requests and reset during a transaction.
 
+Run `python3 tests/dense.py` for the controller-level dense regression alone.
+Python packs tiles and supplies bias once per output group. RTL carries the
+partial sums. An untiled Python reference checks 662 outputs across 121 layers,
+including all input and output remainders modulo four, signed overflow across
+tiles, zero padding and output stalls. These tests use synthetic inputs.
+
 ## Tile controller
 
 Assert synchronous reset for one rising edge. Send one tile when both
