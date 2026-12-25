@@ -104,3 +104,4 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(['vvp', 'controller'], cwd=tmp, check=True)
 
 subprocess.run([sys.executable, ROOT/"tests/dense.py"], check=True)
+subprocess.run([sys.executable, ROOT/"tests/network.py"], check=True)

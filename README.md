@@ -3,7 +3,7 @@
 SystemVerilog prototype for tiled dense neural network inference. The 4×4
 weight-stationary array computes four signed dot products per tile.
 The RTL controller schedules each tile and carries int32 partial sums
-between tiles. Layer sequencing and trained MNIST evaluation are pending.
+between tiles. Python sequences two RTL simulations. Trained MNIST accuracy is pending.
 
 ## Run the regression
 
@@ -53,3 +53,24 @@ right arithmetically (rounding toward negative infinity), then clamps to
 [-128,127] or [0,127] with ReLU. The testbench wires one scaler per lane.
 
 No FPGA target, synthesis results or measured hardware throughput yet.
+
+## Two-layer MNIST interface
+
+    python3 mnist.py export float.json quantized.json
+    python3 mnist.py predict quantized.json image.json
+
+The float JSON has two objects named `hidden` and `output`. Each contains
+an output-major `weights` matrix (32 × 784 and 10 × 32 respectively) and
+a `bias` vector (32 and 10 entries). The exporter selects a symmetric
+power-of-two weight scale per layer and rounds biases in accumulator units.
+Use a flat JSON array of 784 grayscale bytes in row-major order for the image.
+
+The host shifts pixels right once (128 counts per unit). Icarus runs the
+hidden layer with ReLU at 16 counts per unit. Python unpacks those RTL
+bytes and supplies them to a second RTL run at 4 counts per logit unit.
+Both layers check full sums, quantized bytes and padding against integer
+dot products. The first maximum among ten signed logits wins.
+
+`python3 tests/network.py` exercises both commands with a known-answer
+fixture and seeded random weights. These synthetic tests measure arithmetic
+agreement. No trained checkpoint or MNIST images are bundled.
