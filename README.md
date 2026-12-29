@@ -3,7 +3,7 @@
 SystemVerilog prototype for tiled dense neural network inference. The 4×4
 weight-stationary array computes four signed dot products per tile.
 The RTL controller schedules each tile and carries int32 partial sums
-between tiles. Python sequences two RTL simulations. Trained MNIST accuracy is pending.
+between tiles. Python sequences two RTL simulations. The trained INT8 model scored 96.33% on the MNIST test set in software.
 
 ## Run the regression
 
@@ -73,4 +73,29 @@ dot products. The first maximum among ten signed logits wins.
 
 `python3 tests/network.py` exercises both commands with a known-answer
 fixture and seeded random weights. These synthetic tests measure arithmetic
-agreement. No trained checkpoint or MNIST images are bundled.
+agreement. The trained INT8 checkpoint is in `mnist_int8.json`. Images are not bundled.
+
+## Trained MNIST evaluation
+
+| Execution path | Correct | Accuracy |
+| --- | ---: | ---: |
+| Float32 software | 9,645 / 10,000 | 96.45% |
+| INT8 software | 9,633 / 10,000 | 96.33% |
+| INT8 RTL simulation, first 100 test images | 99 / 100 | 99% |
+
+All 1,000 simulated output logits matched the INT8 software model exactly.
+The RTL subset is a correctness check. Use the full test set for accuracy.
+Both models use the same seven-bit input pixels. Quantization reduced
+accuracy by 0.12 percentage points. These measurements exclude FPGA timing.
+
+To reproduce, install NumPy (tested with 2.3.5) and Icarus Verilog. Download
+the [Keras MNIST archive](https://storage.googleapis.com/tensorflow/tf-keras-datasets/mnist.npz)
+outside the repository. The archive used here has SHA-256
+`731c5ac602752760c8e48fbffcf8c3b850d9dc2a2aedcf2cc48468fc17b673d1`.
+
+    VECLIB_MAXIMUM_THREADS=1 python3 evaluate.py ../mnist.npz --rtl 100 --save ../float.json
+    python3 mnist.py predict mnist_int8.json image.json
+
+Training uses the 60,000 training images, seed 187, 12 epochs and batches
+of 128. Floating-point libraries can change the trained weights slightly.
+The included checkpoint preserves the exact quantized parameters used here.
